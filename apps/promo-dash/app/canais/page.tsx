@@ -1,11 +1,14 @@
-import { supabase, brl, num } from "@/lib/supabase";
+import { brl, num } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const icones: Record<string, string> = { whatsapp: "WhatsApp", tiktok: "TikTok", instagram: "Instagram", outro: "Outro" };
 
 export default async function Canais() {
-  const db = supabase();
+  const cookieStore = await cookies();
+  const db = createClient(cookieStore);
   const { data } = await db.from("v_performance_canal").select("*").order("comissao_total", { ascending: false });
 
   return (

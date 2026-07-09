@@ -1,0 +1,7 @@
+-- Migration já aplicada no Supabase (auth_perfis_roles_permissoes).
+-- Registro no repo como fonte de verdade.
+-- Cria: roles, permissions, role_permissions, profiles (+ trigger handle_new_user)
+-- Helper: public.has_permission(perm text)
+-- RLS: dados de leitura passam de público → authenticated
+-- Mantido público: SELECT em links e INSERT em clicks (encurtador edge)
+-- Views com security_invoker = on

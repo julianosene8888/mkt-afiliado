@@ -1,9 +1,12 @@
-import { supabase, brl, num } from "@/lib/supabase";
+import { brl, num } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function VisaoGeral() {
-  const db = supabase();
+  const cookieStore = await cookies();
+  const db = createClient(cookieStore);
   const desde7 = new Date(Date.now() - 7 * 864e5).toISOString();
   const desde30 = new Date(Date.now() - 30 * 864e5).toISOString();
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);

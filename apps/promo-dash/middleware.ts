@@ -1,22 +1,36 @@
-import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+import { SUPA_URL, SUPA_KEY } from "@/lib/supabase";
 
-// Basic auth simples pro dashboard. Redirects /r/* ficam públicos.
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  if (pathname.startsWith("/r/")) return NextResponse.next();
+const PUBLICAS = [/^\/r\//, /^\/login$/, /^\/auth\//];
 
-  const pass = process.env.DASH_PASSWORD;
-  if (!pass) return NextResponse.next(); // sem senha configurada, libera (primeiro deploy)
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (PUBLICAS.some(re => re.test(pathname))) return NextResponse.next();
 
-  const auth = req.headers.get("authorization");
-  if (auth) {
-    const [user, pwd] = atob(auth.split(" ")[1] ?? "").split(":");
-    if (pwd === pass) return NextResponse.next();
-  }
-  return new NextResponse("Autenticação necessária", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="promo-dash"' },
+  let response = NextResponse.next({ request: { headers: request.headers } });
+
+  const supabase = createServerClient(SUPA_URL, SUPA_KEY, {
+    cookies: {
+      getAll() { return request.cookies.getAll(); },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
   });
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  return response;
 }
 
 export const config = { matcher: ["/((?!_next|favicon).*)"] };

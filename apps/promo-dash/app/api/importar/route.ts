@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase";
 
-// Import de CSV de conversões (Amazon Associates / Mercado Livre)
-// Espera colunas mapeadas pelo client: pedido_externo, valor_venda, comissao, status, data_pedido
+// Import de CSV de conversões (Amazon / Mercado Livre)
 export async function POST(req: NextRequest) {
+  // 1. Autenticação + permissão
+  const cookieStore = await cookies();
+  const auth = createClient(cookieStore);
+  const { data: { user } } = await auth.auth.getUser();
+  if (!user) return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+
+  const { data: pode } = await auth.rpc("has_permission", { perm: "importar_csv" });
+  if (!pode) return NextResponse.json({ erro: "Seu perfil não tem permissão para importar conversões." }, { status: 403 });
+
+  // 2. Escrita com service role
   const admin = supabaseAdmin();
   if (!admin) {
     return NextResponse.json(
-      { erro: "SUPABASE_SERVICE_ROLE_KEY não configurada na Vercel. Adicione em Settings → Environment Variables." },
+      { erro: "SUPABASE_SERVICE_ROLE_KEY não configurada na Vercel." },
       { status: 500 }
     );
   }

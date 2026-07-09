@@ -1,13 +1,16 @@
-import { supabase, brl, num } from "@/lib/supabase";
+import { brl, num } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const pillStatus: Record<string, string> = {
   nova: "cinza", aprovada: "amarelo", divulgada: "verde", expirada: "cinza", descartada: "vermelho",
 };
 
 export default async function Ofertas() {
-  const db = supabase();
+  const cookieStore = await cookies();
+  const db = createClient(cookieStore);
   const { data } = await db.from("v_performance_oferta").select("*").order("comissao_total", { ascending: false }).limit(200);
 
   return (
