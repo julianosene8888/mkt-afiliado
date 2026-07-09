@@ -1,0 +1,5 @@
+-- Schema já aplicado no projeto mbmysbiygkcxyuqpdjnc (migration: mkt_afiliado_schema_inicial)
+-- Mantido aqui como fonte de verdade do repositório.
+-- Tabelas: channels, platforms, offers, links, clicks, conversions, posts
+-- Views: v_resumo_diario, v_performance_oferta, v_performance_canal
+-- RLS: select público; insert em clicks liberado pro anon (redirect edge); demais escritas via service_role.
